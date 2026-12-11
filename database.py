@@ -2,7 +2,16 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-D = Path(__file__).parent / "data"
+ROOT = Path(__file__).parent
+
+def csv_path(word):
+    """Find the CSV anywhere in the repository, whatever folder it was uploaded to."""
+    for f in sorted(ROOT.rglob("*.csv")):
+        if word in f.name.lower():
+            return f
+    st.error(f"Cannot find the '{word}' CSV. Upload the data folder (mplads_recommended.csv, "
+             "mplads_sanctioned.csv, mplads_completed.csv) to your GitHub repository.")
+    st.stop()
 K = "WORK_RECOMMENDATION_DTL_ID"
 MONEY = ["recommended_amount", "sanctioned_amount", "released_amount", "utilised_amount", "actual_cost"]
 DATES = ["recommendation_date", "sanction_date", "expected_date", "completion_date"]
@@ -12,7 +21,7 @@ COLS = ["id", "name", "district", "category", "mp_name", "constituency", *MONEY,
 
 @st.cache_data
 def from_csv():
-    r, s, c = [pd.read_csv(D / f"mplads_{n}.csv").set_index(K)
+    r, s, c = [pd.read_csv(csv_path(n)).set_index(K)
                for n in ("recommended", "sanctioned", "completed")]
     m = s.combine_first(r).combine_first(c)
     out = pd.DataFrame(index=m.index)
