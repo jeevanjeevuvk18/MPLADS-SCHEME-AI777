@@ -31,8 +31,11 @@ def karnataka_map():
     return uri(svg.encode(), "image/svg+xml")
 
 def render_header():
-    logo = uri((A / "karnataka_logo.png").read_bytes(), "image/png")
-    hero = uri((A / "vidhana_soudha.jpg").read_bytes(), "image/jpeg")
+    def img(name, mime):
+        f = A / name
+        return uri(f.read_bytes(), mime) if f.exists() else None
+    logo = img("karnataka_logo.png", "image/png")
+    hero = img("vidhana_soudha.jpg", "image/jpeg")
     m = karnataka_map()
     right = f'<img src="{m}" alt="Karnataka map">' if m else "<small>Map file missing</small>"
     css = ("<style>.mh{display:flex;align-items:center;justify-content:space-between;gap:12px;"
@@ -42,9 +45,11 @@ def render_header():
            ".mh .n{font:700 clamp(20px,3.6vw,42px) Georgia,serif;color:#D6B56D}"
            ".mh .l{background:#fff;border-radius:50%;padding:4px}"
            ".mv{width:100%;border-radius:14px;margin-top:12px}</style>")
-    html = (f'<div class="mh"><img class="l" src="{logo}" alt="Karnataka emblem">'
+    lg = f'<img class="l" src="{logo}" alt="Karnataka emblem">' if logo else "<small>Add assets/karnataka_logo.png</small>"
+    hv = f'<img class="mv" src="{hero}" alt="Vidhana Soudha">' if hero else ""
+    html = (f'<div class="mh">{lg}'
             '<div class="t"><div class="n">MPLADS INTELLIGENCE</div>'
             '<div>Karnataka AI-Powered Development &amp; Project Monitoring System</div>'
             '<small>Academic project. Not an official government website.</small></div>'
-            f'{right}</div><img class="mv" src="{hero}" alt="Vidhana Soudha">')
+            f'{right}</div>{hv}')
     st.markdown(css + html, unsafe_allow_html=True)
