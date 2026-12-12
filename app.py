@@ -1,10 +1,11 @@
-import io
+import json
 import pandas as pd
 import plotly.express as px
 import streamlit as st
 import analytics, database
 from auth_backend import client, sidebar
-from header import render_header, A
+from header import render_header
+from photos import show
 
 st.set_page_config(page_title="MPLADS Intelligence", layout="wide")
 st.markdown("""<style>h1,h2,h3{font-family:Georgia,serif;border-bottom:2px solid #D6B56D}
@@ -12,6 +13,18 @@ st.markdown("""<style>h1,h2,h3{font-family:Georgia,serif;border-bottom:2px solid
 [data-testid=stSidebar]{background:#EAEDE7}
 [data-testid=stImage] img{aspect-ratio:4/3;object-fit:cover;border-radius:10px;border:2px solid #D6B56D}
 </style>""", unsafe_allow_html=True)
+
+try:
+    URLS = json.loads((A / "photos.json").read_text())
+except Exception:
+    URLS = {}
+
+
+def photo(key):
+    """Local file assets/<key>.* first, otherwise a URL from assets/photos.json."""
+    p = next(iter(A.glob(key + ".*")), None)
+    return str(p) if p else (URLS.get(key) or None)
+
 
 db = client()
 user = sidebar(db)
@@ -22,12 +35,22 @@ full, source = database.projects(db)
 full = analytics.risk(full)
 today = pd.Timestamp.today().normalize()
 GREEN = ["#173D32", "#D6B56D", "#6B8F71", "#B5562B"]
-LEADERS = [("Siddaramaiah", "Chief Minister of Karnataka", "leader_cm"),
-           ("D. K. Shivakumar", "Deputy Chief Minister of Karnataka", "leader_dcm"),
-           ("Satish Jarkiholi", "Minister, Public Works Department", "leader_pwd")]
-GALLERY = ["Highway construction", "Rural road development", "Government school construction",
-           "Hospital and healthcare infrastructure", "Bridge construction", "Government building development",
-           "Drinking water infrastructure", "Drainage and sanitation", "Community infrastructure"]
+LEADERS = [("Siddaramaiah", "Chief Minister of Karnataka", "leader_cm", "Siddaramaiah"),
+           ("D. K. Shivakumar", "Deputy Chief Minister of Karnataka", "leader_dcm", "D._K._Shivakumar"),
+           ("Satish Jarkiholi", "Minister, Public Works Department", "leader_pwd", "Satish_Jarkiholi")]
+GALLERY = [("Highway construction", "highway construction India"), ("Rural road development", "rural road construction India"),
+           ("Government school construction", "school building construction India"),
+           ("Hospital and healthcare infrastructure", "hospital building India"),
+           ("Bridge construction", "bridge construction India"), ("Government building development", "Vidhana Soudha Bengaluru"),
+           ("Drinking water infrastructure", "water tank pipeline India"), ("Drainage and sanitation", "drain construction India"),
+           ("Community infrastructure", "community hall village India")]
+
+
+def gallery():
+    for i, (t, q) in enumerate(GALLERY, 1):
+        if i % 3 == 1:
+            cols = st.columns(3)
+        show(cols[(i - 1) % 3], f"infrastructure_{i}", t, query=q)
 
 pages = ["Home", "Dashboard", "Projects", "Districts", "Funds", "AI Intelligence", "Delay Alerts",
          "Transparency", "Notifications", "Contractors", "Gallery", "Feedback", "Reports"]
@@ -82,9 +105,9 @@ def delayed(d):
 if page == "Home":
     st.subheader("Karnataka leadership")
     for c, (n, d, f) in zip(st.columns(3), LEADERS):
-        p = next(iter(A.glob(f + ".*")), None)
+        p = photo(f)
         if p:
-            c.image(str(p))
+            c.image(p)
         else:
             c.warning(f"Photo not added: put assets/{f}.jpg")
         c.markdown(f"**{n}**  \n{d}")
@@ -270,14 +293,7 @@ elif page == "Contractors":
                 save(db.table("contractors").insert({"name": n, "agency": a, "contact": ph, "rating": rt}))
 elif page == "Gallery":
     st.subheader("Infrastructure gallery")
-    for i, t in enumerate(GALLERY, 1):
-        if i % 3 == 1:
-            cols = st.columns(3)
-        p = A / f"infrastructure_{i}.jpg"
-        if p.exists():
-            cols[(i - 1) % 3].image(str(p), caption=t)
-        else:
-            cols[(i - 1) % 3].warning(f"{t}: add assets/infrastructure_{i}.jpg")
+    gallery()
 elif page == "Feedback":
     if not user:
         st.info("Log in to submit or track complaints.")
