@@ -1,4 +1,4 @@
-import base64, json, math
+import base64
 from pathlib import Path
 try:
     import embedded_assets as E
@@ -11,35 +11,12 @@ A = Path(__file__).parent / "assets"
 def uri(data, mime):
     return f"data:{mime};base64,{base64.b64encode(data).decode()}"
 
-# Simplified Karnataka outline (lon, lat), used only if assets/karnataka.geojson is absent.
-OUTLINE = [(74.1,15.7),(74.3,16.2),(74.9,16.5),(75.3,17.0),(75.9,17.4),(76.4,17.9),(76.8,18.2),(77.4,18.45),
-           (77.9,18.1),(77.6,17.5),(77.3,17.0),(77.5,16.5),(77.3,16.1),(77.6,15.7),(77.2,15.2),(77.0,14.8),
-           (77.5,14.5),(77.8,14.1),(78.2,13.9),(78.5,13.6),(78.4,13.2),(78.0,12.8),(77.9,12.3),(77.6,11.9),
-           (77.3,11.7),(76.7,11.6),(76.4,11.9),(76.0,11.9),(75.8,12.1),(75.55,12.4),(75.2,12.4),(74.85,12.8),
-           (74.7,13.5),(74.65,14.0),(74.4,14.6),(74.1,14.9),(74.1,15.3)]
-
 def karnataka_map():
-    """Yellow-over-red silhouette drawn from a real boundary file (lon/lat)."""
-    f = A / "karnataka.geojson"
-    rings = [OUTLINE]
+    """Karnataka silhouette traced from the reference map: yellow over red (state-flag colours)."""
+    f = A / "karnataka_map.svg"
     if f.exists():
-        rings = []
-        for ft in json.loads(f.read_text(encoding="utf-8"))["features"]:
-            g = ft["geometry"]
-            polys = [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]
-            rings += [p[0] for p in polys]
-    k = math.cos(math.radians(15))
-    pts = [[(c[0] * k, -c[1]) for c in r] for r in rings]
-    xs = [x for r in pts for x, _ in r]
-    ys = [y for r in pts for _, y in r]
-    s = 1000 / (max(ys) - min(ys))
-    w = (max(xs) - min(xs)) * s
-    d = "".join("M" + "L".join(f"{(x-min(xs))*s:.1f},{(y-min(ys))*s:.1f}" for x, y in r) + "Z" for r in pts)
-    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0f} 1000">'
-           f'<clipPath id="low"><rect y="500" width="{w:.0f}" height="500"/></clipPath>'
-           f'<path d="{d}" fill="#FFCD00" stroke="#FFCD00"/>'
-           f'<path d="{d}" fill="#D62828" stroke="#D62828" clip-path="url(#low)"/></svg>')
-    return uri(svg.encode(), "image/svg+xml")
+        return uri(f.read_bytes(), "image/svg+xml")
+    return uri(E.MAP_SVG.encode(), "image/svg+xml") if E else None
 
 def render_header():
     def img(name, mime):
@@ -52,7 +29,7 @@ def render_header():
     logo = img("karnataka_logo.png", "image/png")
     hero = img("vidhana_soudha.jpg", "image/jpeg")
     m = karnataka_map()
-    right = f'<img src="{m}" alt="Karnataka map">'
+    right = f'<img src="{m}" alt="Karnataka map">' if m else ""
     grad = "linear-gradient(120deg,rgba(16,45,37,.93),rgba(23,61,50,.78))"
     bg = f"{grad},url({hero}) center/cover" if hero else grad
     page_bg = (".stApp{background:linear-gradient(rgba(247,245,238,.93),rgba(247,245,238,.93)),"
