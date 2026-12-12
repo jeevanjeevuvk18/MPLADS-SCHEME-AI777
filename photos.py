@@ -2,7 +2,8 @@
 import json
 import requests
 import streamlit as st
-from header import A
+import base64
+from header import A, E
 
 UA = {"User-Agent": "MPLADS-Intelligence/1.0 (academic project)"}
 
@@ -40,6 +41,9 @@ def show(container, key, label, wiki=None, query=None):
     if local and local.suffix != ".json":
         container.image(str(local), caption=label)
         return
+    if E is not None and key in getattr(E, "IMG", {}):
+        container.image(base64.b64decode(E.IMG[key]), caption=label)
+        return
     try:
         url = json.loads((A / "photos.json").read_text()).get(key) or None
     except Exception:
@@ -51,3 +55,4 @@ def show(container, key, label, wiki=None, query=None):
         container.image(url, caption=f"{label}  |  {src}")
     else:
         container.warning(f"{label}: photo could not be loaded. Upload assets/{key}.jpg")
+
