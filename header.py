@@ -1,6 +1,9 @@
 import base64, json, math
 from pathlib import Path
-import embedded_assets as E
+try:
+    import embedded_assets as E
+except ImportError:  # file not uploaded: fall back to assets/ folder only
+    E = None
 import streamlit as st
 
 A = Path(__file__).parent / "assets"
@@ -43,15 +46,20 @@ def render_header():
         f = A / name
         if f.exists():
             return uri(f.read_bytes(), mime)
+        if E is None:
+            return None
         return f"data:{mime};base64,{E.LOGO if mime == 'image/png' else E.HERO}"
     logo = img("karnataka_logo.png", "image/png")
     hero = img("vidhana_soudha.jpg", "image/jpeg")
     m = karnataka_map()
     right = f'<img src="{m}" alt="Karnataka map">'
+    grad = "linear-gradient(120deg,rgba(16,45,37,.93),rgba(23,61,50,.78))"
+    bg = f"{grad},url({hero}) center/cover" if hero else grad
+    page_bg = (".stApp{background:linear-gradient(rgba(247,245,238,.93),rgba(247,245,238,.93)),"
+               f"url({hero}) fixed center/cover}}") if hero else ""
     css = ("<style>.mh{display:flex;align-items:center;justify-content:space-between;gap:12px;"
-           "padding:16px;border-radius:14px;border-bottom:4px solid #D6B56D;"
-           f"background:linear-gradient(120deg,rgba(16,45,37,.93),rgba(23,61,50,.78)),url({hero}) center/cover}}"
-           f".stApp{{background:linear-gradient(rgba(247,245,238,.93),rgba(247,245,238,.93)),url({hero}) fixed center/cover}}"
+           "padding:16px;border-radius:14px;border-bottom:4px solid #D6B56D;background:" + bg + "}"
+           + page_bg +
            ".mh img{height:clamp(56px,10vw,110px)}.mh .t{text-align:center;flex:1;color:#F7F5EE}"
            ".mh .n{font:700 clamp(20px,3.6vw,42px) Georgia,serif;color:#D6B56D}"
            ".mh .l{background:#fff;border-radius:50%;padding:4px}"
