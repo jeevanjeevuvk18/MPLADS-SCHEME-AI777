@@ -1,4 +1,3 @@
-import json
 import pandas as pd
 import plotly.express as px
 import streamlit as st
@@ -14,18 +13,6 @@ st.markdown("""<style>h1,h2,h3{font-family:Georgia,serif;border-bottom:2px solid
 [data-testid=stImage] img{aspect-ratio:4/3;object-fit:cover;border-radius:10px;border:2px solid #D6B56D}
 </style>""", unsafe_allow_html=True)
 
-try:
-    URLS = json.loads((A / "photos.json").read_text())
-except Exception:
-    URLS = {}
-
-
-def photo(key):
-    """Local file assets/<key>.* first, otherwise a URL from assets/photos.json."""
-    p = next(iter(A.glob(key + ".*")), None)
-    return str(p) if p else (URLS.get(key) or None)
-
-
 db = client()
 user = sidebar(db)
 role = user["role"] if user else "public"
@@ -35,8 +22,8 @@ full, source = database.projects(db)
 full = analytics.risk(full)
 today = pd.Timestamp.today().normalize()
 GREEN = ["#173D32", "#D6B56D", "#6B8F71", "#B5562B"]
-LEADERS = [("Siddaramaiah", "Chief Minister of Karnataka", "leader_cm", "Siddaramaiah"),
-           ("D. K. Shivakumar", "Deputy Chief Minister of Karnataka", "leader_dcm", "D._K._Shivakumar"),
+LEADERS = [("D. K. Shivakumar", "Chief Minister of Karnataka", "leader_cm", "D._K._Shivakumar"),
+           ("G. Parameshwara", "Deputy Chief Minister of Karnataka", "leader_dcm", "G._Parameshwara"),
            ("Satish Jarkiholi", "Minister, Public Works Department", "leader_pwd", "Satish_Jarkiholi")]
 GALLERY = [("Highway construction", "highway construction India"), ("Rural road development", "rural road construction India"),
            ("Government school construction", "school building construction India"),
@@ -104,13 +91,11 @@ def delayed(d):
 
 if page == "Home":
     st.subheader("Karnataka leadership")
-    for c, (n, d, f) in zip(st.columns(3), LEADERS):
-        p = photo(f)
-        if p:
-            c.image(p)
-        else:
-            c.warning(f"Photo not added: put assets/{f}.jpg")
+    for c, (n, d, f, w) in zip(st.columns(3), LEADERS):
+        show(c, f, n, wiki=w)
         c.markdown(f"**{n}**  \n{d}")
+    st.subheader("Infrastructure gallery")
+    gallery()
     st.subheader("About MPLADS")
     st.write("The Members of Parliament Local Area Development Scheme lets MPs recommend development works "
              "in their constituencies. This portal monitors those works in Karnataka.")
