@@ -1,5 +1,6 @@
 import base64, json, math
 from pathlib import Path
+import embedded_assets as E
 import streamlit as st
 
 A = Path(__file__).parent / "assets"
@@ -7,16 +8,23 @@ A = Path(__file__).parent / "assets"
 def uri(data, mime):
     return f"data:{mime};base64,{base64.b64encode(data).decode()}"
 
+# Simplified Karnataka outline (lon, lat), used only if assets/karnataka.geojson is absent.
+OUTLINE = [(74.1,15.7),(74.3,16.2),(74.9,16.5),(75.3,17.0),(75.9,17.4),(76.4,17.9),(76.8,18.2),(77.4,18.45),
+           (77.9,18.1),(77.6,17.5),(77.3,17.0),(77.5,16.5),(77.3,16.1),(77.6,15.7),(77.2,15.2),(77.0,14.8),
+           (77.5,14.5),(77.8,14.1),(78.2,13.9),(78.5,13.6),(78.4,13.2),(78.0,12.8),(77.9,12.3),(77.6,11.9),
+           (77.3,11.7),(76.7,11.6),(76.4,11.9),(76.0,11.9),(75.8,12.1),(75.55,12.4),(75.2,12.4),(74.85,12.8),
+           (74.7,13.5),(74.65,14.0),(74.4,14.6),(74.1,14.9),(74.1,15.3)]
+
 def karnataka_map():
     """Yellow-over-red silhouette drawn from a real boundary file (lon/lat)."""
     f = A / "karnataka.geojson"
-    if not f.exists():
-        return None
-    rings = []
-    for ft in json.loads(f.read_text(encoding="utf-8"))["features"]:
-        g = ft["geometry"]
-        polys = [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]
-        rings += [p[0] for p in polys]
+    rings = [OUTLINE]
+    if f.exists():
+        rings = []
+        for ft in json.loads(f.read_text(encoding="utf-8"))["features"]:
+            g = ft["geometry"]
+            polys = [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]
+            rings += [p[0] for p in polys]
     k = math.cos(math.radians(15))
     pts = [[(c[0] * k, -c[1]) for c in r] for r in rings]
     xs = [x for r in pts for x, _ in r]
@@ -33,14 +41,17 @@ def karnataka_map():
 def render_header():
     def img(name, mime):
         f = A / name
-        return uri(f.read_bytes(), mime) if f.exists() else None
+        if f.exists():
+            return uri(f.read_bytes(), mime)
+        return f"data:{mime};base64,{E.LOGO if mime == 'image/png' else E.HERO}"
     logo = img("karnataka_logo.png", "image/png")
     hero = img("vidhana_soudha.jpg", "image/jpeg")
     m = karnataka_map()
-    right = f'<img src="{m}" alt="Karnataka map">' if m else "<small>Map file missing</small>"
+    right = f'<img src="{m}" alt="Karnataka map">'
     css = ("<style>.mh{display:flex;align-items:center;justify-content:space-between;gap:12px;"
            "padding:16px;border-radius:14px;border-bottom:4px solid #D6B56D;"
-           "background:linear-gradient(120deg,#102D25,#173D32)}"
+           f"background:linear-gradient(120deg,rgba(16,45,37,.93),rgba(23,61,50,.78)),url({hero}) center/cover}}"
+           f".stApp{{background:linear-gradient(rgba(247,245,238,.93),rgba(247,245,238,.93)),url({hero}) fixed center/cover}}"
            ".mh img{height:clamp(56px,10vw,110px)}.mh .t{text-align:center;flex:1;color:#F7F5EE}"
            ".mh .n{font:700 clamp(20px,3.6vw,42px) Georgia,serif;color:#D6B56D}"
            ".mh .l{background:#fff;border-radius:50%;padding:4px}"
