@@ -1,9 +1,6 @@
-streamlit>=1.40,<2
-supabase>=2.10,<3
-pandas>=2.2,<3
-numpy
-plotly>=5.24,<7
-scikit-learn
-openpyxl
-reportlab
-anthropic
+streamlit>=1.35.0
+pandas>=2.0.0
+plotly>=5.18.0
+Pillow>=10.0.0
+numpy>=1.24.0
+reportlab>=4.0.0
